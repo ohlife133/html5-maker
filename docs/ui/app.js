@@ -185,7 +185,7 @@ function go(id,saveIt=true){
 const framesAvailable=a=>a.frames||a.base?.startsWith('pudding/');
 const cardFrames=new Map();
 function frameOptions(frame){
- return [1,2,0].map(n=>'<button data-frame="'+n+'" aria-pressed="'+(frame===n)+'">'+(n?'Кадр '+n:icon('play')+'Анимация')+'</button>').join('');
+ return [0,1,2].map(n=>'<button data-frame="'+n+'" aria-pressed="'+(frame===n)+'">'+(n?'Кадр '+n:icon('play')+'Анимация')+'</button>').join('');
 }
 function frameButtons(a){
  if(!framesAvailable(a))return '';

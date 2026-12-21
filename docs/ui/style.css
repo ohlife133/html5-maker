@@ -61,7 +61,7 @@ dialog{border:none;border-radius:24px;padding:26px;width:min(470px,94vw);color:v
 .framebar{display:flex;align-items:center;gap:3px;background:#f1f5f9;border-radius:12px;padding:4px;margin:10px 10px 0}
 .framebar button{height:32px;flex:1;min-width:0;background:transparent;color:#486171;font-size:14px;gap:5px;border-radius:9px;padding:0 6px}
 .framebar button:hover{color:#087dce;background:#e1f1ff}
-.framebar button[aria-pressed=true]{color:white;background:#42b2fc}
+.framebar button[aria-pressed=true]{color:var(--ink);background:#dce7ef}
 .framebar svg{width:15px;height:15px}
 .list .framebar{order:3;flex:none;margin:0}
 .list .framebar button{font-size:13px;padding:0 9px;flex:auto}
@@ -70,7 +70,7 @@ dialog{border:none;border-radius:24px;padding:26px;width:min(470px,94vw);color:v
 .list .framebar{order:4;flex:1 0 100%}
 .list .framebar button{display:inline-flex}
 }
-@media(max-width:480px){.framebar button{font-size:12px}.framebar button:last-child{flex:1.35}}
+@media(max-width:480px){.framebar button{font-size:12px}.framebar button[data-frame="0"]{flex:1.35}}
 
 .sub{flex-wrap:wrap}
 #allFrames{margin:0 0 0 auto;background:white;border:1px solid var(--line);border-radius:13px}
@@ -80,7 +80,7 @@ dialog{border:none;border-radius:24px;padding:26px;width:min(470px,94vw);color:v
 
 .hover-preview{position:absolute;inset:0;pointer-events:none;opacity:0}
 .poster:has(> .hover-preview) + .framebar button:not([data-frame="0"]){background:transparent;color:#486171}
-.poster:has(> .hover-preview) + .framebar button[data-frame="0"]{background:#42b2fc;color:white}
+.poster:has(> .hover-preview) + .framebar button[data-frame="0"]{background:#dce7ef;color:var(--ink)}
 
 #sync{margin:16px 12px;color:#516b81;font-size:14px;line-height:1.35}
 #sync a,#retry{display:block;color:#0079ce;text-decoration:none;padding:5px 0 0;background:none;font-size:inherit}
