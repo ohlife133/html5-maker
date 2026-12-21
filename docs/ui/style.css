@@ -80,3 +80,8 @@ dialog{border:none;border-radius:24px;padding:26px;width:min(470px,94vw);color:v
 .hover-preview{position:absolute;inset:0;pointer-events:none;opacity:0}
 .poster:has(> .hover-preview) + .framebar button:not([data-frame="0"]){background:transparent;color:#486171}
 .poster:has(> .hover-preview) + .framebar button[data-frame="0"]{background:#42b2fc;color:white}
+
+#sync{margin:16px 12px;color:#516b81;font-size:14px;line-height:1.35}
+#sync a,#retry{display:block;color:#0079ce;text-decoration:none;padding:5px 0 0;background:none;font-size:inherit}
+#sync a:hover,#retry:hover{text-decoration:underline}
+@media(max-width:1020px){#sync{margin:0;font-size:12px}}

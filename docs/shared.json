@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "campaigns": [
+    {
+      "id": "winter",
+      "name": "Новогодняя кампания"
+    },
+    {
+      "id": "pudding",
+      "name": "Пудинг"
+    }
+  ],
+  "items": [
+    {
+      "id": "winter/january-970x250.zip",
+      "c": "winter",
+      "name": "january-970x250.zip",
+      "title": "Новая жизнь",
+      "w": 970,
+      "h": 250,
+      "bytes": 409396,
+      "issues": [],
+      "frames": true,
+      "base": "winter/january-970x250.zip"
+    },
+    {
+      "id": "winter/miracle-970x250.zip",
+      "c": "winter",
+      "name": "miracle-970x250.zip",
+      "title": "Новогоднее чудо",
+      "w": 970,
+      "h": 250,
+      "bytes": 403586,
+      "issues": [],
+      "frames": true,
+      "base": "winter/miracle-970x250.zip"
+    },
+    {
+      "id": "winter/january-160x600.zip",
+      "c": "winter",
+      "name": "january-160x600.zip",
+      "title": "Новая жизнь",
+      "w": 160,
+      "h": 600,
+      "bytes": 254179,
+      "issues": [],
+      "frames": true,
+      "base": "winter/january-160x600.zip"
+    },
+    {
+      "id": "winter/miracle-160x600.zip",
+      "c": "winter",
+      "name": "miracle-160x600.zip",
+      "title": "Новогоднее чудо",
+      "w": 160,
+      "h": 600,
+      "bytes": 267466,
+      "issues": [],
+      "frames": true,
+      "base": "winter/miracle-160x600.zip"
+    },
+    {
+      "id": "pudding/1000x120.zip",
+      "c": "pudding",
+      "name": "1000x120.zip",
+      "title": "Пудинг",
+      "w": 1000,
+      "h": 120,
+      "bytes": 73864,
+      "issues": [],
+      "frames": false,
+      "base": "pudding/1000x120.zip"
+    },
+    {
+      "id": "pudding/240x400.zip",
+      "c": "pudding",
+      "name": "240x400.zip",
+      "title": "Пудинг",
+      "w": 240,
+      "h": 400,
+      "bytes": 65890,
+      "issues": [],
+      "frames": false,
+      "base": "pudding/240x400.zip"
+    },
+    {
+      "id": "pudding/240x600.zip",
+      "c": "pudding",
+      "name": "240x600.zip",
+      "title": "Пудинг",
+      "w": 240,
+      "h": 600,
+      "bytes": 79324,
+      "issues": [],
+      "frames": false,
+      "base": "pudding/240x600.zip"
+    },
+    {
+      "id": "pudding/300x250.zip",
+      "c": "pudding",
+      "name": "300x250.zip",
+      "title": "Пудинг",
+      "w": 300,
+      "h": 250,
+      "bytes": 66221,
+      "issues": [],
+      "frames": false,
+      "base": "pudding/300x250.zip"
+    },
+    {
+      "id": "pudding/300x600.zip",
+      "c": "pudding",
+      "name": "300x600.zip",
+      "title": "Пудинг",
+      "w": 300,
+      "h": 600,
+      "bytes": 95677,
+      "issues": [],
+      "frames": false,
+      "base": "pudding/300x600.zip"
+    },
+    {
+      "id": "pudding/728x90.zip",
+      "c": "pudding",
+      "name": "728x90.zip",
+      "title": "Пудинг",
+      "w": 728,
+      "h": 90,
+      "bytes": 55645,
+      "issues": [],
+      "frames": false,
+      "base": "pudding/728x90.zip"
+    },
+    {
+      "id": "pudding/970x250.zip",
+      "c": "pudding",
+      "name": "970x250.zip",
+      "title": "Пудинг",
+      "w": 970,
+      "h": 250,
+      "bytes": 104959,
+      "issues": [],
+      "frames": false,
+      "base": "pudding/970x250.zip"
+    }
+  ]
+}

@@ -25,6 +25,14 @@ function read(table,key){return new Promise((ok,fail)=>{const q=db.transaction(t
 let version=0;
 const originalMap=new Map(originals.map(x=>[x[0]+'/'+x[1],x[3]]));
 async function archive(a){
+ if(!localServer&&a.digest){
+  if(!/^[a-f0-9]{64}$/.test(a.digest))throw Error('Неверный адрес ZIP');
+  const res=await fetch('shared/'+a.digest+'.zip');
+  if(!res.ok)throw Error('Не удалось загрузить ZIP');
+  const data=new Uint8Array(await res.arrayBuffer());
+  if(data.length!==a.bytes)throw Error('Размер ZIP изменился');
+  return data;
+ }
  if(!localServer)return a.base?bytes(originalMap.get(a.base)):read('archives',a.id);
  const res=await fetch('/api/archive?id='+encodeURIComponent(a.id),{cache:'no-store'});
  if(!res.ok)throw Error('Не удалось прочитать ZIP с диска');
@@ -33,28 +41,13 @@ async function archive(a){
  return data
 }
 async function save(add=[],remove=[]){
- if(!localServer){
-  if(!db)throw Error('Для сохранения разрешите хранение данных сайта в браузере.');
-  return new Promise((ok,fail)=>{
-   const tx=db.transaction(['state','archives'],'readwrite');
-   const state=tx.objectStore('state'),archives=tx.objectStore('archives');
-   tx.onabort=()=>fail(Error('Не удалось записать изменения. Обновите страницу и проверьте свободное место в браузере.'));
-   tx.oncomplete=()=>{version++;ok()};
-   const old=state.get('library');
-   old.onsuccess=()=>{
-    if((old.result?.version||0)!==version){tx.abort();return}
-    state.put({version:version+1,campaigns,items,current,mode},'library');
-    for(const entry of add)archives.put(entry.data,entry.item.id);
-    for(const item of remove)archives.delete(item.id);
-   };
-  });
- }
+ if(!localServer)throw Error('Доступен только просмотр');
  const files=Object.create(null);
  for(const a of add)files[a.item.id]=b64(a.data);
  const res=await fetch('/api/library',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version,items,campaigns,current,mode,files})});
  if(res.status===409)throw Error('Библиотека изменилась в другой вкладке. Обновите страницу.');
  if(!res.ok)throw Error('Изменения не записаны. Проверьте доступ к папке «Кампании» и место на диске.');
- version=(await res.json()).version
+ version=(await res.json()).version;syncStatus()
 }
 const group=()=>items.filter(a=>a.c===current),campaign=()=>campaigns.find(c=>c.id===current);
 let budget=0;
@@ -84,7 +77,58 @@ function defaults(){
  campaigns=[{name:'Новогодняя кампания',id:'winter'},{name:'Пудинг',id:'pudding'}];
  items=originals.map(([c,n,t,s])=>parse(n,bytes(s),c,t,c+'/'+n));current='winter';
 }
+let publishing=false,statusTimer,revision,personal;
+async function syncStatus(retry=false){
+ clearTimeout(statusTimer);
+ const label=el('sync'),button=el('retry');
+ try{
+  const res=await fetch(retry?'/api/publish':'/api/status',retry?{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}:{cache:'no-store'});
+  if(!res.ok)throw Error();
+  const state=await res.json();
+  publishing=state!=='disabled';
+  label.hidden=!publishing;
+  button.hidden=!['failed','pending'].includes(state);
+  el('syncText').textContent=({sending:'Публикуем на GitHub…',sent:'Отправлено на GitHub',failed:'Сохранено на Mac. Не удалось опубликовать.',pending:'Ожидает публикации'})[state]||'';
+  if(state==='sending')statusTimer=setTimeout(()=>syncStatus(),2000);
+ }catch{
+  label.hidden=button.hidden=false;
+  el('syncText').textContent='Нет связи с локальным сервером';
+ }
+}
+el('retry').onclick=()=>syncStatus(true);
+window.addEventListener('online',()=>{if(localServer&&publishing)syncStatus(true)});
+async function shared(){
+ const res=await fetch('shared.json?t='+Date.now(),{cache:'no-store'});
+ if(!res.ok)throw Error('Не удалось получить общую библиотеку');
+ const data=await res.json();
+ if(!data.campaigns.length||!Array.isArray(data.items))throw Error('Пустой каталог');
+ if(data.version===revision)return null;
+ // Keep pre-existing browser-only imports accessible without publishing them.
+ for(const c of personal?.campaigns||[]){
+  const local=personal.items.filter(a=>a.c===c.id&&!a.base);
+  if(!local.length)continue;
+  const id='private-'+c.id;
+  data.campaigns.push({id,name:c.name+' (в браузере)'});
+  data.items.push(...local.map(a=>({...a,c:id})));
+ }
+ data.current=data.campaigns[0].id;
+ data.mode='grid';
+ revision=data.version;
+ return data;
+}
+async function refreshShared(){
+ if(document.hidden||modal.open||selected.size)return;
+ try{
+  const data=await shared();
+  if(!data)return;
+  if(modal.open||selected.size){revision=undefined;return}
+  campaigns=data.campaigns;items=data.items;
+  go(campaigns.some(c=>c.id===current)?current:data.current,false);
+  toast('Библиотека обновлена');
+ }catch{toast('Не удалось обновить библиотеку')}
+}
 async function boot(){
+ if(location.protocol==='file:'){location.replace('http://127.0.0.1:8771/');return}
  const error=el('diskError');
  document.body.inert=true;
  try{
@@ -92,10 +136,13 @@ async function boot(){
   if(localServer){
    const res=await fetch('/api/library',{cache:'no-store'});
    if(!res.ok)throw Error('Сервер недоступен');
-   stored=await res.json();
+   stored=await res.json();await syncStatus();
   }else{
-   try{db=await openDB();stored=await read('state','library')}
-   catch{db=null;toast('Доступен только просмотр. Хранение данных сайта отключено.')}
+   for(const id of ['manage','add','new','delete'])el(id).hidden=true;
+   try{db=await openDB();personal=await read('state','library')}catch{}
+   stored=await shared();
+   setInterval(refreshShared,60000);
+   document.addEventListener('visibilitychange',refreshShared);
   }
   if(stored){
    ({version,campaigns,items,current,mode}=stored);
@@ -119,7 +166,7 @@ async function boot(){
   }
   go(current,false);
  }catch(e){
-  error.hidden=false;error.textContent='Не удалось открыть библиотеку. Запустите «Запустить.command» из HTML5 maker и обновите страницу. '+e.message;
+  error.hidden=false;error.textContent=!localServer?'Не удалось загрузить кампании. Обновите страницу.':'Не удалось открыть библиотеку. Запустите «Запустить.command» из HTML5 maker и обновите страницу. '+e.message;
   $('main').hidden=true;$('aside').hidden=true;
  }finally{document.body.inert=false}
 }
@@ -193,7 +240,7 @@ function render(){
    ro.unobserve(hover);hover.remove();hover=null;
   };
  });
- el('empty').hidden=!!visible.length;el('empty').innerHTML=group().length?'Ничего не найдено. <button id="emptyReset">Сбросить фильтры</button>':'Здесь пока нет баннеров. <button id="emptyAdd">Добавить ZIP</button>';
+ el('empty').hidden=!!visible.length;el('empty').innerHTML=group().length?'Ничего не найдено. <button id="emptyReset">Сбросить фильтры</button>':!localServer?'Здесь пока нет баннеров.':'Здесь пока нет баннеров. <button id="emptyAdd">Добавить ZIP</button>';
  el('pages').innerHTML=total>1?Array.from({length:total},(_,i)=>'<button data-page="'+i+'" class="'+(i===page?'on':'')+'">'+(i+1)+'</button>').join(''):'';
  update();
 }
@@ -203,7 +250,7 @@ function update(){
  const n=selected.size,m=visible.filter(a=>selected.has(a.id)).length;
  el('all').checked=m>0&&m===visible.length;el('all').indeterminate=m>0&&m<visible.length;el('all').disabled=!visible.length;
  el('selectlabel').textContent=n?'Выбрано '+n:'Выбрать все';
- el('clear').hidden=el('delete').hidden=!n;
+ el('clear').hidden=!n;el('delete').hidden=!localServer||!n;
  el('found').textContent=visible.length===group().length?'':'Найдено '+visible.length;
  el('download').disabled=!group().length;el('download').innerHTML=icon('download')+(n?'Скачать ('+n+')':'Скачать ZIP');
  syncAllFrames();
@@ -355,9 +402,10 @@ async function commit(add,remove,changes,id){
  }catch(e){({items,campaigns,current}=old);const message=localServer&&e instanceof TypeError?'Не удалось подключиться к серверу. Проверьте «Запустить.command».':e.message;const target=modal.querySelector('.error');if(target)target.textContent=message;else toast(message)}finally{modal.inert=false}
 }
 function upload(create,initial){
+ if(!localServer)return;
  const id=create?uid():current;
  let files=[],busy=false;
- show(create?'Новая кампания':'Добавить баннеры','<form>'+(create?'<label>Название кампании<input id="cname" placeholder="Например, Зимние каникулы" required maxlength="80"></label>':'')+'<label class="drop">'+icon('upload')+'<b>Выберите ZIP-файлы</b><br>или перетащите их сюда<input id="files" type="file" accept=".zip" multiple hidden></label><p class="note" id="fileinfo">Можно добавить несколько HTML5-баннеров или общий ZIP с архивами внутри. Размер читается из ad.size.</p><p class="note">'+(localServer?'ZIP автоматически сохранятся в HTML5 maker → Кампании.':'Новые кампании и ZIP сохраняются только в этом браузере. Другие посетители их не увидят.')+'</p><div class="error"></div><div class="confirm"><button type="button" data-a="close">Отмена</button><button id="submit" class="primary">'+(create?'Создать':'Добавить')+'</button></div></form>');
+ show(create?'Новая кампания':'Добавить баннеры','<form>'+(create?'<label>Название кампании<input id="cname" placeholder="Например, Зимние каникулы" required maxlength="80"></label>':'')+'<label class="drop">'+icon('upload')+'<b>Выберите ZIP-файлы</b><br>или перетащите их сюда<input id="files" type="file" accept=".zip" multiple hidden></label><p class="note" id="fileinfo">Можно добавить несколько HTML5-баннеров или общий ZIP с архивами внутри. Размер читается из ad.size.</p><p class="note">'+(publishing?'Кампания и ZIP автоматически попадут в открытый репозиторий GitHub и станут доступны всем по ссылке. Обновление сайта займёт несколько минут.':'ZIP автоматически сохранятся в HTML5 maker → Кампании.')+'</p><div class="error"></div><div class="confirm"><button type="button" data-a="close">Отмена</button><button id="submit" class="primary">'+(create?'Создать':'Добавить')+'</button></div></form>');
  const drop=$('.drop'),error=modal.querySelector('.error'),submit=el('submit');
  function setFiles(list){
  files=Array.from(list);el('fileinfo').textContent=files.length+' ZIP · '+kb(files.reduce((s,f)=>s+f.size,0));error.textContent='';submit.disabled=!files.length&&!create
@@ -399,7 +447,7 @@ el('new').onclick=()=>upload(true);el('add').onclick=()=>upload(false);
 document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();if(!modal.open&&e.dataTransfer.files.length)upload(false,e.dataTransfer.files)};
 function removeConfirm(whole){
  const remove=group().filter(x=>whole||selected.has(x.id));
- show(whole?'Удалить кампанию?':'Удалить выбранные баннеры?','<p>'+esc(campaign().name)+' · '+count(remove.length)+'</p><p class="note">Удаление из библиотеки нельзя отменить. Скачанные архивы останутся на устройстве.</p><div class="error"></div><div class="confirm"><button data-a="close">Отмена</button><button id="yes" class="danger">Удалить</button></div>');
+ show(whole?'Удалить кампанию?':'Удалить выбранные баннеры?','<p>'+esc(campaign().name)+' · '+count(remove.length)+'</p><p class="note">Удаление из библиотеки нельзя отменить. '+(publishing?'Изменения появятся на сайте. Архивы останутся в истории GitHub.':'Скачанные архивы останутся на устройстве.')+'</p><div class="error"></div><div class="confirm"><button data-a="close">Отмена</button><button id="yes" class="danger">Удалить</button></div>');
  el('yes').onclick=()=>{const left=campaigns.filter(c=>!whole||c.id!==current);commit([],remove,left,whole?left[0].id:current)}
 }
 el('delete').onclick=()=>removeConfirm(false);

@@ -2,11 +2,12 @@
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit,parse_qs
-from threading import RLock
+from threading import RLock,Thread
+from publish import publish,catalog
 import base64,hashlib,io,json,mimetypes,os,re,tempfile,uuid,zipfile
 
 ROOT=Path(__file__).resolve().parent
-UI=ROOT/'docs'
+UI=ROOT/'docs' if (ROOT/'docs/index.html').exists() else ROOT/'outputs'/'new-year'
 STORE=ROOT/'Кампании'
 INDEX=STORE/'library.json'
 LOCK=RLock()
@@ -85,6 +86,43 @@ def save(req):
             try:folder.rmdir()
             except OSError:pass
     return state['version']
+MARKER=ROOT/'.published-version'
+running=False
+failed=False
+
+def status():
+    if not MARKER.is_file():return 'disabled'
+    if running:return 'sending'
+    if failed:return 'failed'
+    state=load()
+    return 'sent' if not state or MARKER.read_text().strip()==str(state['version']) else 'pending'
+
+def snapshot(target):
+    with LOCK:
+        state=load()
+        catalog(state,lambda a:entry(a['file']).read_bytes(),target)
+        return state['version']
+
+def worker():
+    global running,failed
+    try:
+        while True:
+            sent=publish(snapshot)
+            with LOCK:
+                atomic(MARKER,str(sent).encode())
+                if load()['version']==sent:
+                    running=False
+                    return
+    except Exception as exc:
+        print('Publication failed:',type(exc).__name__,flush=True)
+        with LOCK:running=False;failed=True
+
+def enqueue():
+    global running,failed
+    if status() in ('pending','failed'):
+        running=True;failed=False
+        Thread(target=worker,daemon=True).start()
+
 class Handler(BaseHTTPRequestHandler):
     def send(self,body,kind='application/json',code=200):
         self.send_response(code)
@@ -102,6 +140,7 @@ class Handler(BaseHTTPRequestHandler):
         url=urlsplit(self.path)
         try:
             with LOCK:
+                if url.path=='/api/status':return self.send(json.dumps(status()).encode())
                 if url.path=='/api/library':
                     return self.send(json.dumps(load(),ensure_ascii=False).encode())
                 if url.path=='/api/archive':
@@ -115,13 +154,18 @@ class Handler(BaseHTTPRequestHandler):
             self.send(p.read_bytes(),mimetypes.guess_type(str(p))[0] or 'application/octet-stream')
         except Exception:return self.send_error(500)
     def do_POST(self):
-        if not self.allowed() or self.headers.get('Origin')!='http://'+self.headers['Host'] or self.path!='/api/library' or self.headers.get('Content-Type')!='application/json':
+        if not self.allowed() or self.headers.get('Origin')!='http://'+self.headers['Host'] or self.path not in ('/api/library','/api/publish') or self.headers.get('Content-Type')!='application/json':
             return self.send_error(403)
         try:
             n=int(self.headers['Content-Length'])
             if not 0<n<=256*1024*1024:return self.send_error(413)
             data=json.loads(self.rfile.read(n))
-            with LOCK:version=save(data)
+            with LOCK:
+                if self.path=='/api/publish':
+                    enqueue()
+                    return self.send(json.dumps(status()).encode())
+                version=save(data)
+                enqueue()
         except FileExistsError:return self.send_error(409)
         except (ValueError,TypeError,KeyError):return self.send_error(400)
         except Exception:return self.send_error(500)
@@ -129,4 +173,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__=='__main__':
     with ThreadingHTTPServer(('127.0.0.1',8771),Handler) as server:
         print('HTML5 maker · http://127.0.0.1:8771/',flush=True)
+        with LOCK:enqueue()
         server.serve_forever()
