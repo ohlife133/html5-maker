@@ -95,6 +95,24 @@ async function syncStatus(retry=false){
   el('syncText').textContent='Нет связи с локальным сервером';
  }
 }
+el('copySite').onclick=async()=>{
+ const url=el('publicSite').href;
+ try{
+  await navigator.clipboard.writeText(url);
+ }catch{
+  const field=document.createElement('textarea');
+  field.value=url;
+  field.style.cssText='position:fixed;left:-9999px;top:0';
+  document.body.append(field);
+  field.select();
+  let copied=false;
+  try{copied=document.execCommand('copy')}catch{}
+  field.remove();
+  el('copySite').focus({preventScroll:true});
+  if(!copied){toast('Не удалось скопировать ссылку');return}
+ }
+ toast('Ссылка скопирована');
+};
 el('retry').onclick=()=>syncStatus(true);
 window.addEventListener('online',()=>{if(localServer&&publishing)syncStatus(true)});
 async function shared(){

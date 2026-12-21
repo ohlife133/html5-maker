@@ -89,3 +89,9 @@ dialog{border:none;border-radius:24px;padding:26px;width:min(470px,94vw);color:v
 @media(max-width:1020px){#sync{margin:0;font-size:12px}}
 
 @media (min-width:1021px){#sync{margin:auto 12px 0;padding-top:24px}#sync:not([hidden]) + .side-logo{margin-top:0;padding-top:20px}}
+
+.site-link{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#sync .site-link a{padding:0}
+#copySite{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:9px;color:#0079ce;background:transparent}
+#copySite svg{height:17px;width:17px}
+#copySite:hover,#copySite:focus-visible{background:#e6f4ff}
