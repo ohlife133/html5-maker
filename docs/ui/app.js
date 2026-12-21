@@ -174,7 +174,7 @@ function safeSave(){try{localStorage.setItem(layoutKey,JSON.stringify({current,m
 function go(id,saveIt=true){
  current=id;selected.clear();page=0;el('query').value='';el('orientation').value='';el('filterbar').hidden=true;
  const set=group(),dims=[...new Set(set.map(size))].sort((a,b)=>parseInt(a)-parseInt(b));
- $('nav').innerHTML=campaigns.map(c=>'<button data-c="'+c.id+'" class="'+(c.id===id?'current':'')+'">'+icon(['winter','pudding'].includes(c.id)?c.id:'folder')+'<span>'+esc(c.name)+'</span><small>'+items.filter(i=>i.c===c.id).length+'</small></button>').join('');
+ $('nav').innerHTML=campaigns.map(c=>'<button data-c="'+c.id+'" class="'+(c.id===id?'current':'')+'">'+icon(['winter','pudding'].includes(c.id)?c.id:'folder')+'<span>'+esc(c.name)+'</span></button>').join('');
  $('h1').textContent=campaign().name;
  el('hero').className=id==='winter'?'':id==='pudding'?'pudding':'custom';
  el('art').innerHTML=id==='winter'?'':id==='pudding'?'<span></span>':icon('folder');
