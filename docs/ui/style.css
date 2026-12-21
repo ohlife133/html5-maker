@@ -87,3 +87,5 @@ dialog{border:none;border-radius:24px;padding:26px;width:min(470px,94vw);color:v
 #sync a,#retry{display:block;color:#0079ce;text-decoration:none;padding:5px 0 0;background:none;font-size:inherit}
 #sync a:hover,#retry:hover{text-decoration:underline}
 @media(max-width:1020px){#sync{margin:0;font-size:12px}}
+
+@media (min-width:1021px){#sync{margin:auto 12px 0;padding-top:24px}#sync:not([hidden]) + .side-logo{margin-top:0;padding-top:20px}}
