@@ -12,7 +12,7 @@ const plural=(n,a,b,c)=>n+' '+(n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=
 const count=n=>plural(n,'баннер','баннера','баннеров');
 const size=v=>v.w+' × '+v.h;
 const modal=el('modal'),selected=new Set();
-let db,campaigns=[],items=[],current,visible=[],page=0,mode='grid',timer,viewer=null,obs;
+let db,campaigns=[],items=[],current,visible=[],mode='grid',timer,viewer=null,obs;
 function toast(text){el('notice').textContent=text;clearTimeout(timer);timer=setTimeout(()=>el('notice').textContent='',3600)}
 const localServer=location.origin==='http://127.0.0.1:8771';
 const layoutKey=localServer?'yasno-layout':'html5-maker-layout';
@@ -198,7 +198,7 @@ async function boot(){
 }
 function safeSave(){try{localStorage.setItem(layoutKey,JSON.stringify({current,mode}))}catch{}}
 function go(id,saveIt=true){
- current=id;selected.clear();page=0;el('query').value='';el('orientation').value='';el('filterbar').hidden=true;
+ current=id;selected.clear();el('query').value='';el('orientation').value='';el('filterbar').hidden=true;
  const hasMasters=id==='winter'&&items.some(isMaster);
  const hasSizes=items.some(a=>a.c===id&&!isMaster(a));
  masters=hasMasters&&(masters||!hasSizes);
@@ -238,19 +238,32 @@ function setFrame(node,n){
  const a=lookup(node),p=node.querySelector('.poster');
  cardFrames.set(a.id,n);
  node.querySelectorAll('[data-frame]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.frame===n)));
- obs.unobserve(p);mount(p,a,n)
+ if(p.dataset.near)mount(p,a,n)
 }
 function render(){
  closePicker();syncPickers();el("filters").setAttribute("aria-expanded",String(!el("filterbar").hidden));
  let q=el('query').value.toLowerCase().replace(/\s/g,'').replace(/[×х]/g,'x'),orient=el('orientation').value,dim=el('dimensions').value;
  visible=group().filter(a=>(!orient||orient===(a.w>a.h?'h':a.w===a.h?'s':'v'))&&(!dim||size(a)===dim)&&(a.title+' '+a.name+' '+size(a)).toLowerCase().replace(/\s/g,'').replace(/[×х]/g,'x').includes(q));
- const per=mode==='grid'?12:20,total=Math.ceil(visible.length/per);
- page=Math.max(0,Math.min(page,total-1));
  el('filters').classList.toggle('on',!!(dim||orient||!el('filterbar').hidden));
  for(const k of ['grid','list'])el(k).classList.toggle('on',mode===k);
  const cards=el('cards');cards.className=mode;obs?.disconnect();
- cards.innerHTML=visible.slice(page*per,(page+1)*per).map(a=>'<article data-tall="'+(a.h>a.w?1:0)+'" data-id="'+a.id+'"><div class="poster" role="button" tabindex="0" aria-label="Открыть '+esc(a.title)+' '+size(a)+'"></div>'+frameButtons(a)+'<div class="bottom"><input type="checkbox" aria-label="Выбрать '+esc(a.title)+' '+size(a)+'"><div class="info"><span class="name" title="'+esc(a.title)+'">'+esc(a.title)+(isMaster(a)?'<span class="master-label">Мастер-крео</span>':'')+'</span><span class="meta">'+size(a)+' <b>·</b> '+kb(a.bytes)+(a.issues.length?' <span class="error" title="'+esc(a.issues.join(', '))+'">⚠</span>':'')+'</span></div><div class="row">'+(framesAvailable(a)?'':btn('replay','Повторить'))+btn('expand','Открыть')+btn('download','Скачать ZIP')+'</div></div></article>').join('');
- obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting&&!e.target.firstChild){const item=lookup(e.target);mount(e.target,item,cardFrames.get(item.id)??(framesAvailable(item)?1:0));obs.unobserve(e.target)}}),{rootMargin:'150px'});
+ cards.innerHTML=visible.map(a=>'<article data-tall="'+(a.h>a.w?1:0)+'" data-id="'+a.id+'"><div class="poster" role="button" tabindex="0" aria-label="Открыть '+esc(a.title)+' '+size(a)+'"></div>'+frameButtons(a)+'<div class="bottom"><input type="checkbox" aria-label="Выбрать '+esc(a.title)+' '+size(a)+'"><div class="info"><span class="name" title="'+esc(a.title)+'">'+esc(a.title)+(isMaster(a)?'<span class="master-label">Мастер-крео</span>':'')+'</span><span class="meta">'+size(a)+' <b>·</b> '+kb(a.bytes)+(a.issues.length?' <span class="error" title="'+esc(a.issues.join(', '))+'">⚠</span>':'')+'</span></div><div class="row">'+(framesAvailable(a)?'':btn('replay','Повторить'))+btn('expand','Открыть')+btn('download','Скачать ZIP')+'</div></div></article>').join('');
+ obs=new IntersectionObserver(entries=>{
+  for(const {target:p,isIntersecting} of entries){
+   if(!p.isConnected)continue;
+   if(isIntersecting){
+    p.dataset.near='1';
+    const a=lookup(p);
+    if(!p.dataset.token)mount(p,a,cardFrames.get(a.id)??(framesAvailable(a)?1:0));
+   }else if(p.dataset.near){
+    delete p.dataset.near;
+    delete p.dataset.token;
+    p.onpointerleave?.();
+    ro.unobserve(p);
+    p.replaceChildren();
+   }
+  }
+ },{rootMargin:'650px 0px'});
  cards.querySelectorAll('.poster').forEach(p=>{
   obs.observe(p);
   let hover;
@@ -258,8 +271,7 @@ function render(){
    if(e.pointerType==='touch'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
    const a=lookup(p);
    if(!a||cardFrames.get(a.id)===0||hover)return;
-   obs.unobserve(p);
-   if(!p.firstChild)mount(p,a,framesAvailable(a)?1:0);
+   if(!p.dataset.token)mount(p,a,cardFrames.get(a.id)??(framesAvailable(a)?1:0));
    hover=document.createElement('div');
    hover.className='hover-preview';
    hover.setAttribute('aria-hidden','true');
@@ -272,7 +284,6 @@ function render(){
   };
  });
  el('empty').hidden=!!visible.length;el('empty').innerHTML=group().length?'Ничего не найдено. <button id="emptyReset">Сбросить фильтры</button>':!localServer?'Здесь пока нет баннеров.':'Здесь пока нет баннеров. <button id="emptyAdd">Добавить ZIP</button>';
- el('pages').innerHTML=total>1?Array.from({length:total},(_,i)=>'<button data-page="'+i+'" class="'+(i===page?'on':'')+'">'+(i+1)+'</button>').join(''):'';
  update();
 }
 function lookup(node){return items.find(a=>a.id===node.closest('article').dataset.id)}
@@ -334,7 +345,7 @@ async function mount(node,a,frame=0){
  if(overlay)node.insertBefore(f,overlay);
  else node.replaceChildren(f);
  resize(node);ro.observe(node)
- }catch(e){node.textContent='Не удалось открыть ZIP';console.error(e)}
+ }catch(e){if(!node.isConnected||node.dataset.token!==token)return;node.textContent='Не удалось открыть ZIP';console.error(e)}
 }
 function download(data,name){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([data],{type:'application/zip'}));link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
@@ -408,12 +419,11 @@ allFrames.onclick=e=>{
  syncAllFrames();
 };
 el('filters').onclick=()=>{el('filterbar').hidden=!el('filterbar').hidden;el('filters').setAttribute('aria-expanded',String(!el('filterbar').hidden));el('filters').classList.toggle('on',!el('filterbar').hidden||!!(el('dimensions').value||el('orientation').value))};
-el('query').oninput=()=>{page=0;render()};
+el('query').oninput=()=>{render()};
 for(const k of ['dimensions','orientation'])el(k).onchange=el('query').oninput;
-for(const k of ['grid','list'])el(k).onclick=()=>{mode=k;page=0;render();safeSave()};
-el('reset').onclick=()=>{for(const k of ['dimensions','orientation','query'])el(k).value='';page=0;render()};
+for(const k of ['grid','list'])el(k).onclick=()=>{mode=k;render();safeSave()};
+el('reset').onclick=()=>{for(const k of ['dimensions','orientation','query'])el(k).value='';render()};
 el('empty').onclick=e=>{if(e.target.id==='emptyReset')el('reset').click();if(e.target.id==='emptyAdd')upload(false)};
-el('pages').onclick=e=>{if(e.target.dataset.page!==undefined){page=+e.target.dataset.page;render();$('.tools').scrollIntoView()}};
 el('download').onclick=()=>downloadSet().catch(()=>toast('Не удалось собрать архив'));
 function inspect(data,name,c,out,errors,depth=0){
  if(depth>3)throw Error('Слишком много уровней вложенности');
