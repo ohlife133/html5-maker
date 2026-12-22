@@ -198,7 +198,7 @@ async function boot(){
 }
 function safeSave(){try{localStorage.setItem(layoutKey,JSON.stringify({current,mode}))}catch{}}
 function go(id,saveIt=true){
- current=id;selected.clear();el('query').value='';el('orientation').value='';el('filterbar').hidden=true;
+ current=id;selected.clear();el('query').value='';el('orientation').value='';el('character').value='';el('characterField').hidden=id!=='winter';el('filterbar').hidden=true;
  const hasMasters=id==='winter'&&items.some(isMaster);
  const hasSizes=items.some(a=>a.c===id&&!isMaster(a));
  masters=hasMasters&&(masters||!hasSizes);
@@ -242,9 +242,9 @@ function setFrame(node,n){
 }
 function render(){
  closePicker();syncPickers();el("filters").setAttribute("aria-expanded",String(!el("filterbar").hidden));
- let q=el('query').value.toLowerCase().replace(/\s/g,'').replace(/[×х]/g,'x'),orient=el('orientation').value,dim=el('dimensions').value;
- visible=group().filter(a=>(!orient||orient===(a.w>a.h?'h':a.w===a.h?'s':'v'))&&(!dim||size(a)===dim)&&(a.title+' '+a.name+' '+size(a)).toLowerCase().replace(/\s/g,'').replace(/[×х]/g,'x').includes(q));
- el('filters').classList.toggle('on',!!(dim||orient||!el('filterbar').hidden));
+ let q=el('query').value.toLowerCase().replace(/\s/g,'').replace(/[×х]/g,'x'),orient=el('orientation').value,dim=el('dimensions').value,character=el('character').value;
+ visible=group().filter(a=>(!character||a.title===character)&&(!orient||orient===(a.w>a.h?'h':a.w===a.h?'s':'v'))&&(!dim||size(a)===dim)&&(a.title+' '+a.name+' '+size(a)).toLowerCase().replace(/\s/g,'').replace(/[×х]/g,'x').includes(q));
+ el('filters').classList.toggle('on',!!(dim||orient||character||!el('filterbar').hidden));
  for(const k of ['grid','list'])el(k).classList.toggle('on',mode===k);
  const cards=el('cards');cards.className=mode;obs?.disconnect();
  cards.innerHTML=visible.map(a=>'<article data-tall="'+(a.h>a.w?1:0)+'" data-id="'+a.id+'"><div class="poster" role="button" tabindex="0" aria-label="Открыть '+esc(a.title)+' '+size(a)+'"></div>'+frameButtons(a)+'<div class="bottom"><input type="checkbox" aria-label="Выбрать '+esc(a.title)+' '+size(a)+'"><div class="info"><span class="name" title="'+esc(a.title)+'">'+esc(a.title)+(isMaster(a)?'<span class="master-label">Мастер-крео</span>':'')+'</span><span class="meta">'+size(a)+' <b>·</b> '+kb(a.bytes)+(a.issues.length?' <span class="error" title="'+esc(a.issues.join(', '))+'">⚠</span>':'')+'</span></div><div class="row">'+(framesAvailable(a)?'':btn('replay','Повторить'))+btn('expand','Открыть')+btn('download','Скачать ZIP')+'</div></div></article>').join('');
@@ -418,11 +418,20 @@ allFrames.onclick=e=>{
  }
  syncAllFrames();
 };
-el('filters').onclick=()=>{el('filterbar').hidden=!el('filterbar').hidden;el('filters').setAttribute('aria-expanded',String(!el('filterbar').hidden));el('filters').classList.toggle('on',!el('filterbar').hidden||!!(el('dimensions').value||el('orientation').value))};
-el('query').oninput=()=>{render()};
-for(const k of ['dimensions','orientation'])el(k).onchange=el('query').oninput;
+el('filters').onclick=()=>{el('filterbar').hidden=!el('filterbar').hidden;el('filters').setAttribute('aria-expanded',String(!el('filterbar').hidden));el('filters').classList.toggle('on',!el('filterbar').hidden||!!(el('character').value||el('dimensions').value||el('orientation').value))};
+function updateResults(){
+ const controls=$('.gallery-controls');
+ const pinned=controls.getBoundingClientRect().top<=0;
+ render();
+ if(pinned){
+  const first=el('cards').hidden?el('empty'):el('cards');
+  window.scrollBy(0,first.getBoundingClientRect().top-controls.getBoundingClientRect().bottom);
+ }
+}
+el('query').oninput=updateResults;
+for(const k of ['character','dimensions','orientation'])el(k).onchange=el('query').oninput;
 for(const k of ['grid','list'])el(k).onclick=()=>{mode=k;render();safeSave()};
-el('reset').onclick=()=>{for(const k of ['dimensions','orientation','query'])el(k).value='';render()};
+el('reset').onclick=()=>{for(const k of ['character','dimensions','orientation','query'])el(k).value='';updateResults()};
 el('empty').onclick=e=>{if(e.target.id==='emptyReset')el('reset').click();if(e.target.id==='emptyAdd')upload(false)};
 el('download').onclick=()=>downloadSet().catch(()=>toast('Не удалось собрать архив'));
 function inspect(data,name,c,out,errors,depth=0){
