@@ -95,3 +95,10 @@ dialog{border:none;border-radius:24px;padding:26px;width:min(470px,94vw);color:v
 #copySite{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:9px;color:#0079ce;background:transparent}
 #copySite svg{height:17px;width:17px}
 #copySite:hover,#copySite:focus-visible{background:#e6f4ff}
+
+#editions{display:flex;gap:24px;margin-top:18px;border-bottom:1px solid var(--line)}
+#editions button{height:44px;background:transparent;color:#546977;font-size:16px;padding:0 2px;border-radius:0;border-bottom:2px solid transparent}
+#editions button:hover,#editions button[aria-pressed=true]{color:#087dce}
+#editions button[aria-pressed=true]{border-bottom-color:#42b2fc}
+#editions:not([hidden])+.tools{margin-top:18px}
+.master-label{display:inline-block;margin-left:8px;vertical-align:2px;font-size:12px;line-height:20px;letter-spacing:0;font-weight:400;background:#e6f4ff;color:#006bb4;border-radius:6px;padding:0 6px}

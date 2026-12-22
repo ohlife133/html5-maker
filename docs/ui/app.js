@@ -49,7 +49,15 @@ async function save(add=[],remove=[]){
  if(!res.ok)throw Error('Изменения не записаны. Проверьте доступ к папке «Кампании» и место на диске.');
  version=(await res.json()).version;syncStatus()
 }
-const group=()=>items.filter(a=>a.c===current),campaign=()=>campaigns.find(c=>c.id===current);
+let masters=false;
+const isMaster=a=>a.c==='winter'&&!!a.base?.startsWith('winter/');
+const group=()=>items.filter(a=>a.c===current&&isMaster(a)===masters);
+const campaign=()=>campaigns.find(c=>c.id===current);
+el('editions').onclick=e=>{
+ const section=e.target.closest('button')?.dataset.section;
+ if(!section||masters===(section==='masters'))return;
+ masters=section==='masters';go(current);
+};
 let budget=0;
 function unpack(buf){
  let total=0;
@@ -191,6 +199,11 @@ async function boot(){
 function safeSave(){try{localStorage.setItem(layoutKey,JSON.stringify({current,mode}))}catch{}}
 function go(id,saveIt=true){
  current=id;selected.clear();page=0;el('query').value='';el('orientation').value='';el('filterbar').hidden=true;
+ const hasMasters=id==='winter'&&items.some(isMaster);
+ const hasSizes=items.some(a=>a.c===id&&!isMaster(a));
+ masters=hasMasters&&(masters||!hasSizes);
+ el('editions').hidden=!hasMasters;
+ for(const b of el('editions').children)b.setAttribute('aria-pressed',String((b.dataset.section==='masters')===masters));
  const set=group(),dims=[...new Set(set.map(size))].sort((a,b)=>parseInt(a)-parseInt(b));
  $('nav').innerHTML=campaigns.map(c=>'<button data-c="'+c.id+'" class="'+(c.id===id?'current':'')+'">'+icon(['winter','pudding'].includes(c.id)?c.id:'folder')+'<span>'+esc(c.name)+'</span></button>').join('');
  $('h1').textContent=campaign().name;
@@ -236,7 +249,7 @@ function render(){
  el('filters').classList.toggle('on',!!(dim||orient||!el('filterbar').hidden));
  for(const k of ['grid','list'])el(k).classList.toggle('on',mode===k);
  const cards=el('cards');cards.className=mode;obs?.disconnect();
- cards.innerHTML=visible.slice(page*per,(page+1)*per).map(a=>'<article data-tall="'+(a.h>a.w?1:0)+'" data-id="'+a.id+'"><div class="poster" role="button" tabindex="0" aria-label="Открыть '+esc(a.title)+' '+size(a)+'"></div>'+frameButtons(a)+'<div class="bottom"><input type="checkbox" aria-label="Выбрать '+esc(a.title)+' '+size(a)+'"><div class="info"><span class="name" title="'+esc(a.title)+'">'+esc(a.title)+'</span><span class="meta">'+size(a)+' <b>·</b> '+kb(a.bytes)+(a.issues.length?' <span class="error" title="'+esc(a.issues.join(', '))+'">⚠</span>':'')+'</span></div><div class="row">'+(framesAvailable(a)?'':btn('replay','Повторить'))+btn('expand','Открыть')+btn('download','Скачать ZIP')+'</div></div></article>').join('');
+ cards.innerHTML=visible.slice(page*per,(page+1)*per).map(a=>'<article data-tall="'+(a.h>a.w?1:0)+'" data-id="'+a.id+'"><div class="poster" role="button" tabindex="0" aria-label="Открыть '+esc(a.title)+' '+size(a)+'"></div>'+frameButtons(a)+'<div class="bottom"><input type="checkbox" aria-label="Выбрать '+esc(a.title)+' '+size(a)+'"><div class="info"><span class="name" title="'+esc(a.title)+'">'+esc(a.title)+(isMaster(a)?'<span class="master-label">Мастер-крео</span>':'')+'</span><span class="meta">'+size(a)+' <b>·</b> '+kb(a.bytes)+(a.issues.length?' <span class="error" title="'+esc(a.issues.join(', '))+'">⚠</span>':'')+'</span></div><div class="row">'+(framesAvailable(a)?'':btn('replay','Повторить'))+btn('expand','Открыть')+btn('download','Скачать ZIP')+'</div></div></article>').join('');
  obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting&&!e.target.firstChild){const item=lookup(e.target);mount(e.target,item,cardFrames.get(item.id)??(framesAvailable(item)?1:0));obs.unobserve(e.target)}}),{rootMargin:'150px'});
  cards.querySelectorAll('.poster').forEach(p=>{
   obs.observe(p);
@@ -338,7 +351,7 @@ async function downloadSet(){
  while(zip[name])name=stem+'-'+(i++)+'.zip';
  zip[name]=await archive(a);
  }
- download(fflate.zipSync(zip,{level:0}),campaign().name.replace(/[\\/:*?"<>|]/g,'-')+'.zip')
+ download(fflate.zipSync(zip,{level:0}),(campaign().name+(current==='winter'?(masters?' — Мастер-крео':' — Ресайзы'):'')).replace(/[\\/:*?"<>|]/g,'-')+'.zip')
 }
 function show(title,body,big=false){
  modal.className=big?'big':'';modal.innerHTML='<div class="dialoghead"><h2>'+esc(title)+'</h2>'+btn('close','Закрыть')+'</div>'+body;
@@ -347,7 +360,7 @@ function show(title,body,big=false){
 modal.onclose=()=>{viewer=null;modal.replaceChildren()};
 function view(a){
  viewer=a;
- show(a.title+' · '+size(a),'<div class="viewer"></div><div class="note">'+esc(a.name)+' · '+kb(a.bytes)+(a.issues.length?' · '+esc(a.issues.join(' · ')):'')+'</div><div class="confirm"><div class="row">'+btn('prev','Предыдущий')+'<button data-a="again">'+icon('replay')+'Повторить</button>'+(framesAvailable(a)?'<button data-a="one">Кадр 1</button><button data-a="two">Кадр 2</button>':'')+btn('next','Следующий')+'</div><button class="primary" data-a="download">'+icon('download')+'Скачать ZIP</button></div>',true);
+ show(a.title+(isMaster(a)?' · Мастер-крео':'')+' · '+size(a),'<div class="viewer"></div><div class="note">'+esc(a.name)+' · '+kb(a.bytes)+(a.issues.length?' · '+esc(a.issues.join(' · ')):'')+'</div><div class="confirm"><div class="row">'+btn('prev','Предыдущий')+'<button data-a="again">'+icon('replay')+'Повторить</button>'+(framesAvailable(a)?'<button data-a="one">Кадр 1</button><button data-a="two">Кадр 2</button>':'')+btn('next','Следующий')+'</div><button class="primary" data-a="download">'+icon('download')+'Скачать ZIP</button></div>',true);
  showViewerFrame(cardFrames.get(a.id)??(framesAvailable(a)?1:0));
 }
 function showViewerFrame(frame){
@@ -416,6 +429,7 @@ async function commit(add,remove,changes,id){
  items=items.filter(a=>!remove.includes(a)).concat(add.map(x=>x.item));campaigns=changes;current=id;
  await save(add,remove);safeSave();
 
+ if(add.length)masters=false;
  modal.close();go(id,false)
  }catch(e){({items,campaigns,current}=old);const message=localServer&&e instanceof TypeError?'Не удалось подключиться к серверу. Проверьте «Запустить.command».':e.message;const target=modal.querySelector('.error');if(target)target.textContent=message;else toast(message)}finally{modal.inert=false}
 }
@@ -464,14 +478,14 @@ function upload(create,initial){
 el('new').onclick=()=>upload(true);el('add').onclick=()=>upload(false);
 document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();if(!modal.open&&e.dataTransfer.files.length)upload(false,e.dataTransfer.files)};
 function removeConfirm(whole){
- const remove=group().filter(x=>whole||selected.has(x.id));
+ const remove=whole?items.filter(x=>x.c===current):group().filter(x=>selected.has(x.id));
  show(whole?'Удалить кампанию?':'Удалить выбранные баннеры?','<p>'+esc(campaign().name)+' · '+count(remove.length)+'</p><p class="note">Удаление из библиотеки нельзя отменить. '+(publishing?'Изменения появятся на сайте. Архивы останутся в истории GitHub.':'Скачанные архивы останутся на устройстве.')+'</p><div class="error"></div><div class="confirm"><button data-a="close">Отмена</button><button id="yes" class="danger">Удалить</button></div>');
  el('yes').onclick=()=>{const left=campaigns.filter(c=>!whole||c.id!==current);commit([],remove,left,whole?left[0].id:current)}
 }
 el('delete').onclick=()=>removeConfirm(false);
 el('manage').onclick=()=>{
  show('Настройки кампании','<form><label>Название<input id="edit" value="'+esc(campaign().name)+'" required maxlength="80"></label><div class="error"></div><div class="confirm">'+(campaigns.length>1?'<button type="button" id="remove" class="danger">Удалить кампанию</button>':'')+'<button class="primary">Сохранить</button></div></form>');
- if(current==='winter')modal.querySelector('label').insertAdjacentHTML('afterend','<a class="source" href="ui/winter-sources.zip" download="Yasno_New_Year.zip">'+icon('download')+'Исходники 4 новогодних баннеров без FLA</a>');
+ if(current==='winter')modal.querySelector('label').insertAdjacentHTML('afterend','<a class="source" href="ui/winter-sources.zip" download="Yasno_New_Year.zip">'+icon('download')+'Исходники четырёх мастер-крео</a>');
  if(el('remove'))el('remove').onclick=()=>removeConfirm(true);
  $('form').onsubmit=e=>{e.preventDefault();const name=el('edit').value.trim();if(!name||campaigns.some(c=>c.id!==current&&c.name.toLowerCase()===name.toLowerCase()))return modal.querySelector('.error').textContent='Введите уникальное название';commit([],[],campaigns.map(c=>c.id===current?{...c,name}:c),current)}
 };
