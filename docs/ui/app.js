@@ -164,7 +164,7 @@ async function boot(){
    if(!res.ok)throw Error('Сервер недоступен');
    stored=await res.json();await syncStatus();
   }else{
-   for(const id of ['manage','add','new','delete'])el(id).hidden=true;
+   for(const id of ['manage','new','delete'])el(id).hidden=true;
    try{db=await openDB();personal=await read('state','library')}catch{}
    stored=await shared();
    setInterval(refreshShared,60000);
@@ -205,7 +205,12 @@ function go(id,saveIt=true){
  el('editions').hidden=!hasMasters;
  for(const b of el('editions').children)b.setAttribute('aria-pressed',String((b.dataset.section==='masters')===masters));
  const set=group(),dims=[...new Set(set.map(size))].sort((a,b)=>parseInt(a)-parseInt(b));
- $('nav').innerHTML=campaigns.map(c=>'<button data-c="'+c.id+'" class="'+(c.id===id?'current':'')+'">'+icon(['winter','pudding'].includes(c.id)?c.id:'folder')+'<span>'+esc(c.name)+'</span></button>').join('');
+ const campaignButton=c=>'<button data-c="'+c.id+'" class="'+(c.id===id?'current':'')+'">'+icon(['winter','pudding'].includes(c.id)?c.id:'folder')+'<span>'+esc(c.name)+'</span></button>';
+ const archived=campaigns.filter(c=>c.id==='pudding');
+ el('activeCampaigns').innerHTML=campaigns.filter(c=>c.id!=='pudding').map(campaignButton).join('');
+ el('pastCampaigns').innerHTML=archived.map(campaignButton).join('');
+ el('archive').hidden=!archived.length;
+ if(id==='pudding')el('archive').open=true;
  $('h1').textContent=campaign().name;
  el('hero').className=id==='winter'?'':id==='pudding'?'pudding':'custom';
  el('art').innerHTML=id==='winter'?'':id==='pudding'?'<span></span>':icon('folder');
@@ -405,7 +410,7 @@ el('cards').onclick=async e=>{
  else view(a)
 };
 el('cards').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('.poster'))view(lookup(e.target))};
-$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.c)};
+el('activeCampaigns').onclick=el('pastCampaigns').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.c)};
 el('all').onchange=e=>{visible.forEach(a=>e.target.checked?selected.add(a.id):selected.delete(a.id));update()};
 el('clear').onclick=()=>{selected.clear();update()};
 allFrames.onclick=e=>{
@@ -494,7 +499,7 @@ function upload(create,initial){
  }catch(err){error.textContent=err.message}finally{busy=false;submit.disabled=false}
  }
 }
-el('new').onclick=()=>upload(true);el('add').onclick=()=>upload(false);
+el('new').onclick=()=>upload(true);
 document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();if(!modal.open&&e.dataTransfer.files.length)upload(false,e.dataTransfer.files)};
 function removeConfirm(whole){
  const remove=whole?items.filter(x=>x.c===current):group().filter(x=>selected.has(x.id));
@@ -504,6 +509,8 @@ function removeConfirm(whole){
 el('delete').onclick=()=>removeConfirm(false);
 el('manage').onclick=()=>{
  show('Настройки кампании','<form><label>Название<input id="edit" value="'+esc(campaign().name)+'" required maxlength="80"></label><div class="error"></div><div class="confirm">'+(campaigns.length>1?'<button type="button" id="remove" class="danger">Удалить кампанию</button>':'')+'<button class="primary">Сохранить</button></div></form>');
+ modal.querySelector('label').insertAdjacentHTML('afterend','<button class="source" type="button" id="add">'+icon('plus')+'Добавить баннеры</button>');
+ el('add').onclick=()=>upload(false);
  if(current==='winter')modal.querySelector('label').insertAdjacentHTML('afterend','<a class="source" href="ui/winter-sources.zip" download="Yasno_New_Year.zip">'+icon('download')+'Исходники четырёх мастер-крео</a>');
  if(el('remove'))el('remove').onclick=()=>removeConfirm(true);
  $('form').onsubmit=e=>{e.preventDefault();const name=el('edit').value.trim();if(!name||campaigns.some(c=>c.id!==current&&c.name.toLowerCase()===name.toLowerCase()))return modal.querySelector('.error').textContent='Введите уникальное название';commit([],[],campaigns.map(c=>c.id===current?{...c,name}:c),current)}

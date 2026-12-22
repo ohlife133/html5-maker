@@ -1,16 +1,20 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HTML5 lab · Ясно</title><link rel="stylesheet" href="ui/style.css?v=cast1"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HTML5 lab · Ясно</title><link rel="stylesheet" href="ui/style.css?v=archive1"></head>
 <body>
 <div id="diskError" role="alert" hidden></div>
 <aside><div class="brand"><svg aria-hidden="true" viewBox="0 0 36 30"><path d="M10 8 3 15l7 7M26 8l7 7-7 7"/><path stroke="#087dce" d="M21 4 15 26"/></svg>HTML5 lab</div>
-<div class="sidehead">Кампании</div><nav></nav>
+<div class="sidehead">Кампании</div><nav id="activeCampaigns" aria-label="Кампании"></nav>
 <button class="create" id="new" data-i="plus">Новая кампания</button>
+<details id="archive" hidden>
+<summary>Архивные кампании<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 4 4 4-4"/></svg></summary>
+<nav id="pastCampaigns" aria-label="Архивные кампании"></nav>
+</details>
 <div id="sync" role="status" hidden><span id="syncText"></span><button id="retry" hidden>Повторить отправку</button><div class="site-link"><a id="publicSite" href="https://ohlife133.github.io/html5-maker/" target="_blank" rel="noopener">Открыть сайт ↗</a><button type="button" id="copySite" title="Скопировать ссылку на сайт" aria-label="Скопировать ссылку на сайт"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 2"/></svg></button></div></div>
 <img class="side-logo" src="ui/logo.svg" alt="Ясно"></aside>
 <main>
 <header id="hero">
 <div class="caption"><div class="headline"><h1></h1><button id="manage" data-i="more" title="Настройки кампании"></button></div>
 <div id="summary"></div>
-<div class="actions"><button id="download" class="primary" data-i="download">Скачать ZIP</button><button id="add" data-i="plus">Добавить баннеры</button></div></div>
+<div class="actions"><button id="download" class="primary" data-i="download">Скачать ZIP</button></div></div>
 <div id="art" aria-hidden="true"></div></header>
 <div id="editions" role="group" aria-label="Раздел кампании" hidden><button data-section="sizes">Ресайзы</button><button data-section="masters">Мастер-крео</button></div>
 <div class="gallery-controls">
@@ -23,4 +27,4 @@
 <section id="cards"></section><div id="empty" hidden></div>
 </main>
 <dialog id="modal"></dialog><div role="status" id="notice"></div>
-<script src="ui/fflate.js"></script><script src="ui/data.js"></script><script src="ui/app.js?v=cast1"></script></body></html>
+<script src="ui/fflate.js"></script><script src="ui/data.js"></script><script src="ui/app.js?v=archive1"></script></body></html>

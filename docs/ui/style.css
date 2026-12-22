@@ -128,3 +128,17 @@ dialog{border:none;border-radius:24px;padding:26px;width:min(470px,94vw);color:v
  #filterbar .pick,#filterbar .choices button{padding:0 6px;font-size:13px;gap:3px}
  #filterbar .choices{min-width:145px}
 }
+
+#archive{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+#archive summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted);font-size:14px;padding:12px;border-radius:12px;white-space:nowrap}
+#archive summary::-webkit-details-marker{display:none}
+#archive summary:hover{background:#edf5fc;color:var(--blue)}
+#archive summary svg{width:17px;height:17px;transition:transform .15s}
+#archive:not([open]) summary svg{transform:rotate(-90deg)}
+#pastCampaigns{margin-top:4px}
+#modal #add{width:100%}
+@media(max-width:1020px){
+ #archive{margin:0;padding:0;border:0}
+ #archive[open]{display:flex;align-items:center}
+ #pastCampaigns{margin:0}
+}
